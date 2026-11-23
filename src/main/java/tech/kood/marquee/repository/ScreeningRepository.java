@@ -79,7 +79,7 @@ public final class ScreeningRepository {
         appendFilters(sql, params, filmId, venue, date);
         sql.append(" ORDER BY s.screening_id ASC LIMIT ? OFFSET ?");
         params.add(perPage);
-        params.add((page - 1) * perPage);
+        params.add((long) (page - 1) * perPage);
 
         List<Screening> list = new ArrayList<>();
         try (Connection conn = db.getConnection(); PreparedStatement ps = conn.prepareStatement(sql.toString())) {

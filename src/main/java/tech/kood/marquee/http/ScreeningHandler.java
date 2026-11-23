@@ -72,6 +72,10 @@ public final class ScreeningHandler {
         if (!el.isJsonPrimitive() || !el.getAsJsonPrimitive().isNumber()) {
             throw ApiException.badRequest("Validation failed", List.of(key + " must be a positive integer"));
         }
-        return el.getAsLong();
+        try {
+            return el.getAsBigDecimal().longValueExact();
+        } catch (ArithmeticException e) {
+            throw ApiException.badRequest("Validation failed", List.of(key + " must be a positive integer"));
+        }
     }
 }

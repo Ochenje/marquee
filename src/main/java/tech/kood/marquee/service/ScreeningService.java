@@ -4,6 +4,8 @@ import tech.kood.marquee.domain.Screening;
 import tech.kood.marquee.repository.ScreeningRepository;
 
 import java.sql.SQLException;
+import java.time.OffsetDateTime;
+import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -11,6 +13,8 @@ import java.util.Map;
 
 public final class ScreeningService {
     public static final int DEFAULT_PER_PAGE = 20;
+    public static final int MAX_PER_PAGE = 100;
+
     private final ScreeningRepository screeningRepo;
 
     public ScreeningService(ScreeningRepository screeningRepo) {
@@ -18,11 +22,7 @@ public final class ScreeningService {
     }
 
     public Screening create(Long filmId, String venue, String screeningTime) throws SQLException {
-        List<String> errors = new ArrayList<>();
-        if (filmId == null || filmId <= 0) errors.add("film_id must be a positive integer");
-        if (venue == null || venue.isBlank()) errors.add("venue is required");
-        if (screeningTime == null || screeningTime.isBlank()) errors.add("screening_time is required");
-        if (!errors.isEmpty()) throw ApiException.badRequest("Validation failed", errors);
+        validateFields(filmId, venue, screeningTime);
 
         if (!screeningRepo.filmExists(filmId)) {
             throw ApiException.notFound("Film not found");
@@ -35,6 +35,9 @@ public final class ScreeningService {
     }
 
     public Map<String, Object> list(Long filmId, String venue, String date, int page, int perPage) throws SQLException {
+        if (perPage > MAX_PER_PAGE) {
+            throw ApiException.badRequest("Validation failed", List.of("per_page must not exceed " + MAX_PER_PAGE));
+        }
         long total = screeningRepo.countFiltered(filmId, venue, date);
         List<Screening> screenings = screeningRepo.findFiltered(filmId, venue, date, page, perPage);
         Map<String, Object> result = new LinkedHashMap<>();
@@ -46,11 +49,7 @@ public final class ScreeningService {
     }
 
     public Screening update(long id, Long filmId, String venue, String screeningTime) throws SQLException {
-        List<String> errors = new ArrayList<>();
-        if (filmId == null || filmId <= 0) errors.add("film_id must be a positive integer");
-        if (venue == null || venue.isBlank()) errors.add("venue is required");
-        if (screeningTime == null || screeningTime.isBlank()) errors.add("screening_time is required");
-        if (!errors.isEmpty()) throw ApiException.badRequest("Validation failed", errors);
+        validateFields(filmId, venue, screeningTime);
 
         if (!screeningRepo.filmExists(filmId)) {
             throw ApiException.notFound("Film not found");
@@ -62,6 +61,33 @@ public final class ScreeningService {
     public void delete(long id) throws SQLException {
         if (!screeningRepo.deleteById(id)) {
             throw ApiException.notFound("Screening not found");
+        }
+    }
+
+    private void validateFields(Long filmId, String venue, String screeningTime) {
+        List<String> errors = new ArrayList<>();
+        if (filmId == null || filmId <= 0) {
+            errors.add("film_id must be a positive integer");
+        }
+        if (venue == null || venue.isBlank()) {
+            errors.add("venue is required");
+        }
+        if (screeningTime == null || screeningTime.isBlank()) {
+            errors.add("screening_time is required");
+        } else if (!isValidIsoTimestamp(screeningTime.trim())) {
+            errors.add("screening_time must be a valid ISO-8601 timestamp (e.g. 2025-10-03T19:30:00Z)");
+        }
+        if (!errors.isEmpty()) {
+            throw ApiException.badRequest("Validation failed", errors);
+        }
+    }
+
+    private boolean isValidIsoTimestamp(String value) {
+        try {
+            OffsetDateTime.parse(value);
+            return true;
+        } catch (DateTimeParseException e) {
+            return false;
         }
     }
 }

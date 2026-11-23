@@ -19,6 +19,16 @@ public final class GenreRepository {
         this.db = db;
     }
 
+    public boolean existsByNameIgnoreCase(String name) throws SQLException {
+        try (Connection conn = db.getConnection();
+             PreparedStatement ps = conn.prepareStatement("SELECT 1 FROM genres WHERE LOWER(name) = LOWER(?)")) {
+            ps.setString(1, name);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next();
+            }
+        }
+    }
+
     public Genre create(String name) throws SQLException {
         try (Connection conn = db.getConnection();
              PreparedStatement ps = conn.prepareStatement(
