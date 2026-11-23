@@ -25,6 +25,10 @@ public final class ScreeningHandler {
             Map<String, String> q = HttpUtil.parseQuery(ex.getRequestURI().getRawQuery());
             int page = HttpUtil.parsePositiveInt(q.get("page"), 1, "page");
             int perPage = HttpUtil.parsePositiveInt(q.get("per_page"), ScreeningService.DEFAULT_PER_PAGE, "per_page");
+            if (perPage > ScreeningService.MAX_PER_PAGE) {
+                throw ApiException.badRequest("Validation failed",
+                        List.of("per_page must be between 1 and " + ScreeningService.MAX_PER_PAGE));
+            }
             Long filmId = q.containsKey("film") ? (long) HttpUtil.parsePositiveInt(q.get("film"), 0, "film") : null;
             HttpUtil.sendJson(ex, 200, service.list(filmId, q.get("venue"), q.get("date"), page, perPage));
         } else if ("POST".equals(method)) {
@@ -72,6 +76,10 @@ public final class ScreeningHandler {
         if (!el.isJsonPrimitive() || !el.getAsJsonPrimitive().isNumber()) {
             throw ApiException.badRequest("Validation failed", List.of(key + " must be a positive integer"));
         }
-        return el.getAsLong();
+        try {
+            return el.getAsBigDecimal().longValueExact();
+        } catch (ArithmeticException | NumberFormatException e) {
+            throw ApiException.badRequest("Validation failed", List.of(key + " must be a positive integer"));
+        }
     }
 }

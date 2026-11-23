@@ -7,6 +7,9 @@ import java.sql.SQLException;
 import java.util.List;
 
 public final class GenreService {
+    private static final int SQLITE_CONSTRAINT_PRIMARYKEY = 19;
+    private static final int SQLITE_CONSTRAINT_UNIQUE = 2067;
+
     private final GenreRepository repo;
 
     public GenreService(GenreRepository repo) {
@@ -17,11 +20,15 @@ public final class GenreService {
         if (name == null || name.isBlank()) {
             throw ApiException.badRequest("Validation failed", List.of("name is required"));
         }
+        String trimmed = name.trim();
+        if (repo.existsByNameIgnoreCase(trimmed)) {
+            throw ApiException.conflict("Genre '" + trimmed + "' already exists");
+        }
         try {
-            return repo.create(name.trim());
+            return repo.create(trimmed);
         } catch (SQLException e) {
-            if (e.getMessage() != null && e.getMessage().contains("UNIQUE")) {
-                throw ApiException.conflict("Genre '" + name.trim() + "' already exists");
+            if (e.getErrorCode() == SQLITE_CONSTRAINT_UNIQUE || e.getErrorCode() == SQLITE_CONSTRAINT_PRIMARYKEY) {
+                throw ApiException.conflict("Genre '" + trimmed + "' already exists");
             }
             throw e;
         }
