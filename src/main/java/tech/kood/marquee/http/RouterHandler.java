@@ -1,4 +1,4 @@
-﻿
+
 package tech.kood.marquee.http;
 
 import com.sun.net.httpserver.HttpExchange;
