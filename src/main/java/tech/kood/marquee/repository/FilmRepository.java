@@ -8,6 +8,7 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -61,5 +62,27 @@ public final class FilmRepository {
             }
         }
         return genres;
+    }
+
+    // Adds a new film card and returns the finished film.
+    // created_at is passed in by the service, not made up here.
+    public Film create(String title, int year, String description, String createdAt) throws SQLException {
+        String sql = "INSERT INTO films (title, year, description, created_at) VALUES (?, ?, ?, ?)";
+        long newId;
+        try (Connection conn = db.getConnection();
+             // RETURN_GENERATED_KEYS lets us ask which number the database gave the card
+             PreparedStatement ps = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+            ps.setString(1, title);
+            ps.setInt(2, year);
+            ps.setString(3, description); // can be null, since description is optional
+            ps.setString(4, createdAt);
+            ps.executeUpdate();
+            try (ResultSet keys = ps.getGeneratedKeys()) {
+                keys.next();
+                newId = keys.getLong(1);
+            }
+        }
+        // Read the finished card back, so the answer is complete (genres is an empty list)
+        return findById(newId).orElseThrow();
     }
 }
