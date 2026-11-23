@@ -35,3 +35,28 @@ INSERT OR IGNORE INTO screenings (screening_id, film_id, venue, screening_time) 
 (3, 2, 'Main Hall', '2025-10-04T18:00:00Z'),
 (4, 3, 'Art House', '2025-10-06T20:00:00Z'),
 (5, 21, 'Rooftop Cinema', '2025-10-07T19:00:00Z');
+
+
+-- Extra screenings so /screenings has more than one page
+-- and the date, venue and film filters have varied data to work on.
+INSERT OR IGNORE INTO screenings (screening_id, film_id, venue, screening_time) VALUES
+(6, 4, 'Main Hall', '2025-10-10T19:00:00Z'),
+(7, 5, 'Art House', '2025-10-12T18:30:00Z'),
+(8, 6, 'Studio B', '2025-10-18T21:00:00Z'),
+(9, 7, 'Riverside Hall', '2025-10-25T17:00:00Z'),
+(10, 8, 'Main Hall', '2025-11-01T20:00:00Z'),
+(11, 9, 'Garden Theatre', '2025-11-08T19:30:00Z'),
+(12, 10, 'Studio B', '2025-11-15T22:00:00Z'),
+(13, 11, 'Rooftop Cinema', '2025-11-22T19:00:00Z'),
+(14, 12, 'Art House', '2025-12-05T21:00:00Z'),
+(15, 13, 'Main Hall', '2025-12-13T18:00:00Z'),
+(16, 14, 'Riverside Hall', '2025-12-20T16:00:00Z'),
+(17, 15, 'Garden Theatre', '2026-01-10T20:30:00Z'),
+(18, 16, 'Studio B', '2026-01-24T19:00:00Z'),
+(19, 17, 'Art House', '2026-02-07T18:00:00Z'),
+(20, 18, 'Rooftop Cinema', '2026-02-14T19:30:00Z'),
+(21, 19, 'Main Hall', '2026-02-28T20:00:00Z'),
+(22, 20, 'Riverside Hall', '2026-03-07T17:30:00Z'),
+(23, 22, 'Garden Theatre', '2026-03-21T21:00:00Z'),
+(24, 2, 'Studio B', '2026-03-28T19:00:00Z'),
+(25, 1, 'Main Hall', '2026-04-04T19:30:00Z');
