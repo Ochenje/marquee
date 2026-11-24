@@ -203,4 +203,61 @@ public final class FilmRepository {
             return result;
         }
     }
+
+    // Yes/no question 1: is there a film with this id?
+    public boolean filmExists(long filmId) throws SQLException {
+        return exists("SELECT 1 FROM films WHERE film_id = ?", filmId);
+    }
+
+    // Yes/no question 2: is there a genre with this id?
+    public boolean genreExists(long genreId) throws SQLException {
+        return exists("SELECT 1 FROM genres WHERE genre_id = ?", genreId);
+    }
+
+    // Yes/no question 3: does this film already have this genre?
+    public boolean hasGenre(long filmId, long genreId) throws SQLException {
+        String sql = "SELECT 1 FROM film_genres WHERE film_id = ? AND genre_id = ?";
+        try (Connection conn = db.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setLong(1, filmId);
+            ps.setLong(2, genreId);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next();
+            }
+        }
+    }
+
+    // Writes the note "this film has this genre".
+    public void assignGenre(long filmId, long genreId) throws SQLException {
+        String sql = "INSERT INTO film_genres (film_id, genre_id) VALUES (?, ?)";
+        try (Connection conn = db.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setLong(1, filmId);
+            ps.setLong(2, genreId);
+            ps.executeUpdate();
+        }
+    }
+
+    // Throws the note away. Returns true if a note was removed,
+    // false if the film did not have that genre.
+    public boolean removeGenre(long filmId, long genreId) throws SQLException {
+        String sql = "DELETE FROM film_genres WHERE film_id = ? AND genre_id = ?";
+        try (Connection conn = db.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setLong(1, filmId);
+            ps.setLong(2, genreId);
+            return ps.executeUpdate() > 0;
+        }
+    }
+
+    // Small helper shared by the two "does it exist" questions above.
+    private boolean exists(String sql, long id) throws SQLException {
+        try (Connection conn = db.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setLong(1, id);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next();
+            }
+        }
+    }
 }
