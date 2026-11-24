@@ -115,4 +115,53 @@ public final class FilmRepository {
         // Read the updated card back so the answer includes its genres
         return findById(id);
     }
+
+    // Builds the WHERE part from only the filters the caller supplied.
+    // Used by both the count and the list, so the two always agree.
+    private void appendFilters(StringBuilder sql, List<Object> params,
+                               String genre, Integer year, String title) {
+        List<String> clauses = new ArrayList<>();
+        if (genre != null && !genre.isBlank()) {
+            // The doorman check: is there a film_genres note linking this film
+            // to a genre with this name? (ignoring upper/lower case)
+            clauses.add("EXISTS (SELECT 1 FROM film_genres fg "
+                    + "JOIN genres g ON g.genre_id = fg.genre_id "
+                    + "WHERE fg.film_id = f.film_id AND LOWER(g.name) = LOWER(?))");
+            params.add(genre.trim());
+        }
+        if (year != null) {
+            clauses.add("f.year = ?");
+            params.add(year);
+        }
+        if (title != null && !title.isBlank()) {
+            // The % signs mean "anything before or after", so "dune" finds "Dune"
+            clauses.add("LOWER(f.title) LIKE LOWER(?)");
+            params.add("%" + title.trim() + "%");
+        }
+        if (!clauses.isEmpty()) {
+            sql.append("WHERE ").append(String.join(" AND ", clauses));
+        }
+    }
+
+    // Fills the ? slots in order. Values go in the slots, never into the SQL text.
+    private void bind(PreparedStatement ps, List<Object> params) throws SQLException {
+        for (int i = 0; i < params.size(); i++) {
+            ps.setObject(i + 1, params.get(i));
+        }
+    }
+
+    // How many films match these filters? (becomes "total" in the response)
+    public long countFiltered(String genre, Integer year, String title) throws SQLException {
+        StringBuilder sql = new StringBuilder("SELECT COUNT(*) FROM films f ");
+        List<Object> params = new ArrayList<>();
+        appendFilters(sql, params, genre, year, title);
+        try (Connection conn = db.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql.toString())) {
+            bind(ps, params);
+            try (ResultSet rs = ps.executeQuery()) {
+                rs.next();
+                return rs.getLong(1);
+            }
+        }
+    }
 }
