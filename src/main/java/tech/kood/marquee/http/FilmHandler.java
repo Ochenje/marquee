@@ -90,4 +90,41 @@ public final class FilmHandler {
             throw ApiException.badRequest("Validation failed", List.of(key + " must be a positive integer"));
         }
     }
+
+    // Handles POST /films/{id}/genres : give a film a genre.
+    // Body: {"genre_id": 5}. Answers 201 with the film and its genres.
+    public void handleFilmGenres(HttpExchange ex, long filmId) throws IOException, SQLException {
+        if ("POST".equals(ex.getRequestMethod())) {
+            JsonObject body = HttpUtil.parseJsonObject(ex);
+            Long genreId = getLong(body, "genre_id");
+            HttpUtil.sendJson(ex, 201, service.assignGenre(filmId, genreId));
+        } else {
+            HttpUtil.sendError(ex, 405, "Method not allowed", List.of());
+        }
+    }
+
+    // Handles DELETE /films/{id}/genres/{genre_id} : take a genre off a film.
+    // Answers 204: success, nothing to send back.
+    public void handleFilmGenreItem(HttpExchange ex, long filmId, long genreId) throws IOException, SQLException {
+        if ("DELETE".equals(ex.getRequestMethod())) {
+            service.removeGenre(filmId, genreId);
+            HttpUtil.sendNoContent(ex);
+        } else {
+            HttpUtil.sendError(ex, 405, "Method not allowed", List.of());
+        }
+    }
+
+    // Reads a whole-number field as a Long. Text or decimals like 1.5 give a 400.
+    private static Long getLong(JsonObject obj, String key) {
+        JsonElement el = obj.get(key);
+        if (el == null || el.isJsonNull()) return null;
+        if (!el.isJsonPrimitive() || !el.getAsJsonPrimitive().isNumber()) {
+            throw ApiException.badRequest("Validation failed", List.of(key + " must be a positive integer"));
+        }
+        try {
+            return el.getAsBigDecimal().longValueExact();
+        } catch (ArithmeticException e) {
+            throw ApiException.badRequest("Validation failed", List.of(key + " must be a positive integer"));
+        }
+    }
 }
