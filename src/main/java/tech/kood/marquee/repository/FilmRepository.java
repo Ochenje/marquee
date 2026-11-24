@@ -164,4 +164,43 @@ public final class FilmRepository {
             }
         }
     }
+
+    // Returns one page of films that match the filters.
+    // Descriptions are left out (null) in list results, as the brief requires.
+    public List<Film> findFiltered(String genre, Integer year, String title,
+                                   int page, int perPage) throws SQLException {
+        StringBuilder sql = new StringBuilder(
+                "SELECT f.film_id, f.title, f.year, f.created_at FROM films f ");
+        List<Object> params = new ArrayList<>();
+        appendFilters(sql, params, genre, year, title);
+        // Sort by id so pages never overlap; LIMIT = page size, OFFSET = how many to skip
+        sql.append(" ORDER BY f.film_id ASC LIMIT ? OFFSET ?");
+        params.add(perPage);
+        params.add((long) (page - 1) * perPage); // (long) stops a huge page from overflowing
+
+        List<Film> films = new ArrayList<>();
+        try (Connection conn = db.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql.toString())) {
+            bind(ps, params);
+            // First, read the whole page of films (genres are added in the next loop)
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    films.add(new Film(
+                            rs.getLong("film_id"),
+                            rs.getString("title"),
+                            rs.getInt("year"),
+                            null, // no description in list results
+                            rs.getString("created_at"),
+                            List.of()));
+                }
+            }
+            // Then, give every film its genres
+            List<Film> result = new ArrayList<>();
+            for (Film f : films) {
+                result.add(new Film(f.film_id(), f.title(), f.year(), null,
+                        f.created_at(), findGenresForFilm(conn, f.film_id())));
+            }
+            return result;
+        }
+    }
 }
