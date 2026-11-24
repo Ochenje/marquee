@@ -96,4 +96,23 @@ public final class FilmRepository {
             return ps.executeUpdate() > 0; // number of rows deleted: 0 means nothing was found
         }
     }
+
+    // Changes the title, year and description of an existing film.
+    // The id and created_at stay as they were.
+    // Returns the updated film, or Optional.empty() if no film has this id.
+    public Optional<Film> update(long id, String title, int year, String description) throws SQLException {
+        String sql = "UPDATE films SET title = ?, year = ?, description = ? WHERE film_id = ?";
+        try (Connection conn = db.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, title);
+            ps.setInt(2, year);
+            ps.setString(3, description); // can be null, since description is optional
+            ps.setLong(4, id);
+            if (ps.executeUpdate() == 0) {
+                return Optional.empty(); // no film had this id
+            }
+        }
+        // Read the updated card back so the answer includes its genres
+        return findById(id);
+    }
 }
