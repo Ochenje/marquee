@@ -85,4 +85,15 @@ public final class FilmRepository {
         // Read the finished card back, so the answer is complete (genres is an empty list)
         return findById(newId).orElseThrow();
     }
+
+    // Deletes one film. Its screenings and genre links go with it,
+    // because the tables use ON DELETE CASCADE.
+    // Returns true if a film was deleted, false if the id did not exist.
+    public boolean deleteById(long id) throws SQLException {
+        try (Connection conn = db.getConnection();
+             PreparedStatement ps = conn.prepareStatement("DELETE FROM films WHERE film_id = ?")) {
+            ps.setLong(1, id);
+            return ps.executeUpdate() > 0; // number of rows deleted: 0 means nothing was found
+        }
+    }
 }
