@@ -84,6 +84,8 @@ The database schema is defined in `sql/schema.sql`. It creates four tables:
 - `film_genres` – connects films and genres through a many-to-many relationship.
 - `screenings` – stores scheduled film screenings.
 
+Films and genres have a many-to-many relationship implemented through the `film_genres` junction table. Each screening belongs to a film, and foreign-key constraints maintain these relationships.
+
 Initial demonstration data is provided in `sql/seed.sql`.
 
 The database uses:
@@ -167,10 +169,11 @@ To use it:
 
 The collection includes examples for:
 
-- Listing and creating genres.
-- Deleting genres.
-- Creating and retrieving screenings.
-- Updating and deleting screenings.
+- Creating, listing, retrieving, updating, and deleting films.
+- Filtering films by title, year, and genre.
+- Assigning and removing genres from films.
+- Creating, listing, retrieving, and deleting genres.
+- Creating, listing, retrieving, updating, and deleting screenings.
 - Filtering and paginating screenings.
 - Testing invalid input and error responses.
 

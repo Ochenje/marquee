@@ -12,7 +12,22 @@ public final class RouterHandler implements HttpHandler {
 
     @FunctionalInterface
     public interface ResourceHandler {
+
         void handle(HttpExchange exchange, Long id) throws Exception;
+
+        default void handleFilmGenres(
+                HttpExchange exchange, long filmId) throws Exception {
+            throw new UnsupportedOperationException(
+                    "Film genre handler is not configured");
+        }
+
+        default void handleFilmGenreItem(
+                HttpExchange exchange,
+                long filmId,
+                long genreId) throws Exception {
+            throw new UnsupportedOperationException(
+                    "Film genre handler is not configured");
+        }
     }
 
     private final ResourceHandler filmHandler;
@@ -23,6 +38,7 @@ public final class RouterHandler implements HttpHandler {
             ResourceHandler filmHandler,
             ResourceHandler genreHandler,
             ResourceHandler screeningHandler) {
+
         this.filmHandler = filmHandler;
         this.genreHandler = genreHandler;
         this.screeningHandler = screeningHandler;
@@ -34,9 +50,44 @@ public final class RouterHandler implements HttpHandler {
             String path = exchange.getRequestURI().getPath();
             String[] parts = path.split("/", -1);
 
-            if (parts.length < 2 || parts.length > 3
+            if (parts.length < 2
                     || !parts[0].isEmpty()
-                    || parts[1].isBlank()
+                    || parts[1].isBlank()) {
+                throw ApiException.notFound("Route not found");
+            }
+
+            // Film genre routes:
+            // POST /films/{filmId}/genres
+            // DELETE /films/{filmId}/genres/{genreId}
+            if (parts[1].equals("films")
+                    && (parts.length == 4 || parts.length == 5)) {
+
+                if (!parts[3].equals("genres")
+                        || (parts.length == 5 && parts[4].isBlank())) {
+                    throw ApiException.notFound("Route not found");
+                }
+
+                if (filmHandler == null) {
+                    throw new IllegalStateException(
+                            "Film handler is not configured");
+                }
+
+                long filmId = parseId(parts[2]);
+
+                if (parts.length == 4) {
+                    filmHandler.handleFilmGenres(exchange, filmId);
+                } else {
+                    long genreId = parseId(parts[4]);
+
+                    filmHandler.handleFilmGenreItem(
+                            exchange, filmId, genreId);
+                }
+
+                return;
+            }
+
+            // Ordinary collection and individual resource routes
+            if (parts.length > 3
                     || (parts.length == 3 && parts[2].isBlank())) {
                 throw ApiException.notFound("Route not found");
             }
@@ -44,17 +95,7 @@ public final class RouterHandler implements HttpHandler {
             Long id = null;
 
             if (parts.length == 3) {
-                try {
-                    id = Long.parseLong(parts[2]);
-
-                    if (id <= 0) {
-                        throw new NumberFormatException();
-                    }
-                } catch (NumberFormatException e) {
-                    throw ApiException.badRequest(
-                            "Invalid resource ID",
-                            List.of("ID must be a positive integer"));
-                }
+                id = parseId(parts[2]);
             }
 
             ResourceHandler handler = switch (parts[1]) {
@@ -86,6 +127,23 @@ public final class RouterHandler implements HttpHandler {
                     500,
                     "Internal server error",
                     List.of());
+        }
+    }
+
+    private static long parseId(String value) {
+        try {
+            long id = Long.parseLong(value);
+
+            if (id <= 0) {
+                throw new NumberFormatException();
+            }
+
+            return id;
+
+        } catch (NumberFormatException e) {
+            throw ApiException.badRequest(
+                    "Invalid resource ID",
+                    List.of("ID must be a positive integer"));
         }
     }
 }

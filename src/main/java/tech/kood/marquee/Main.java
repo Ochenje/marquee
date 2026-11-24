@@ -2,13 +2,15 @@
 package tech.kood.marquee;
 
 import com.sun.net.httpserver.HttpServer;
+import tech.kood.marquee.http.FilmHandler;
 import tech.kood.marquee.http.GenreHandler;
-import tech.kood.marquee.http.HttpUtil;
 import tech.kood.marquee.http.RouterHandler;
 import tech.kood.marquee.http.ScreeningHandler;
 import tech.kood.marquee.infrastructure.Database;
+import tech.kood.marquee.repository.FilmRepository;
 import tech.kood.marquee.repository.GenreRepository;
 import tech.kood.marquee.repository.ScreeningRepository;
+import tech.kood.marquee.service.FilmService;
 import tech.kood.marquee.service.GenreService;
 import tech.kood.marquee.service.ScreeningService;
 
@@ -19,7 +21,6 @@ import java.nio.file.Path;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.sql.Statement;
-import java.util.List;
 
 public final class Main {
 
@@ -31,7 +32,8 @@ public final class Main {
 
     public static void main(String[] args) throws Exception {
         int port = Integer.parseInt(
-                System.getenv().getOrDefault("PORT", String.valueOf(DEFAULT_PORT)));
+                System.getenv().getOrDefault(
+                        "PORT", String.valueOf(DEFAULT_PORT)));
 
         String databasePath = System.getenv().getOrDefault(
                 "MARQUEE_DB_PATH", DEFAULT_DATABASE_PATH);
@@ -41,23 +43,53 @@ public final class Main {
         database.initialize(Path.of("sql/schema.sql"));
         initializeSeedData(database);
 
+        FilmRepository filmRepository = new FilmRepository(database);
         GenreRepository genreRepository = new GenreRepository(database);
-        ScreeningRepository screeningRepository = new ScreeningRepository(database);
+        ScreeningRepository screeningRepository =
+                new ScreeningRepository(database);
 
+        FilmService filmService = new FilmService(filmRepository);
         GenreService genreService = new GenreService(genreRepository);
         ScreeningService screeningService =
                 new ScreeningService(screeningRepository);
 
+        FilmHandler filmHandler = new FilmHandler(filmService);
         GenreHandler genreHandler = new GenreHandler(genreService);
         ScreeningHandler screeningHandler =
                 new ScreeningHandler(screeningService);
 
         RouterHandler router = new RouterHandler(
-                (exchange, id) -> HttpUtil.sendError(
-                        exchange,
-                        501,
-                        "Film endpoints are not implemented yet",
-                        List.of("Film functionality is pending")),
+                new RouterHandler.ResourceHandler() {
+                    @Override
+                    public void handle(
+                            com.sun.net.httpserver.HttpExchange exchange,
+                            Long id) throws Exception {
+
+                        if (id == null) {
+                            filmHandler.handleCollection(exchange);
+                        } else {
+                            filmHandler.handleItem(exchange, id);
+                        }
+                    }
+
+                    @Override
+                    public void handleFilmGenres(
+                            com.sun.net.httpserver.HttpExchange exchange,
+                            long filmId) throws Exception {
+
+                        filmHandler.handleFilmGenres(exchange, filmId);
+                    }
+
+                    @Override
+                    public void handleFilmGenreItem(
+                            com.sun.net.httpserver.HttpExchange exchange,
+                            long filmId,
+                            long genreId) throws Exception {
+
+                        filmHandler.handleFilmGenreItem(
+                                exchange, filmId, genreId);
+                    }
+                },
 
                 (exchange, id) -> {
                     if (id == null) {
@@ -82,9 +114,11 @@ public final class Main {
         server.createContext("/", router);
         server.start();
 
-        System.out.println("Marquee API server started on port " + port);
+        System.out.println(
+                "Marquee API server started on port " + port);
         System.out.println("Database: " + databasePath);
-        System.out.println("API base URL: http://localhost:" + port);
+        System.out.println(
+                "API base URL: http://localhost:" + port);
     }
 
     private static void initializeSeedData(Database database)
@@ -93,11 +127,13 @@ public final class Main {
         Path seedFile = Path.of("sql/seed.sql");
 
         if (!Files.exists(seedFile)) {
-            System.out.println("Seed file not found. Skipping seed data.");
+            System.out.println(
+                    "Seed file not found. Skipping seed data.");
             return;
         }
 
-        String sql = Files.readString(seedFile, StandardCharsets.UTF_8);
+        String sql = Files.readString(
+                seedFile, StandardCharsets.UTF_8);
 
         try (Connection connection = database.getConnection();
              Statement statement = connection.createStatement()) {

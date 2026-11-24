@@ -1,5 +1,4 @@
-﻿
-# Marquee REST API Documentation
+﻿# Marquee REST API Documentation
 
 ## 1. Overview
 
@@ -23,25 +22,277 @@ The server port can be configured using the `PORT` environment variable.
 
 | Resource | Method | Endpoint | Description |
 |---|---|---|---|
-| Films | GET | `/films` | Film collection (pending) |
-| Films | POST | `/films` | Create film (pending) |
-| Film | GET | `/films/{id}` | Retrieve film (pending) |
-| Film | PUT | `/films/{id}` | Update film (pending) |
-| Film | DELETE | `/films/{id}` | Delete film (pending) |
+| Films | GET | `/films` | List films with optional filtering and pagination |
+| Films | POST | `/films` | Create a film |
+| Film | GET | `/films/{id}` | Retrieve a film |
+| Film | PUT | `/films/{id}` | Update a film |
+| Film | DELETE | `/films/{id}` | Delete a film |
+| Film genres | POST | `/films/{filmId}/genres` | Assign a genre to a film |
+| Film genre | DELETE | `/films/{filmId}/genres/{genreId}` | Remove a genre from a film |
 | Genres | GET | `/genres` | List genres |
-| Genres | POST | `/genres` | Create genre |
-| Genre | DELETE | `/genres/{id}` | Delete genre |
+| Genres | POST | `/genres` | Create a genre |
+| Genre | GET | `/genres/{id}` | Retrieve a genre |
+| Genre | DELETE | `/genres/{id}` | Delete a genre |
 | Screenings | GET | `/screenings` | List screenings |
-| Screenings | POST | `/screenings` | Create screening |
-| Screening | GET | `/screenings/{id}` | Retrieve screening |
-| Screening | PUT | `/screenings/{id}` | Update screening |
-| Screening | DELETE | `/screenings/{id}` | Delete screening |
+| Screenings | POST | `/screenings` | Create a screening |
+| Screening | GET | `/screenings/{id}` | Retrieve a screening |
+| Screening | PUT | `/screenings/{id}` | Update a screening |
+| Screening | DELETE | `/screenings/{id}` | Delete a screening |
 
-**Implementation note:** Film routes are registered in the router, but currently return `501 Not Implemented` until Film functionality is connected. Genre and Screening routes are connected to their service and repository layers.
+Resource IDs must be positive integers.
 
-## 4. Genres
+## 4. Films
 
-### 4.1 List genres
+### 4.1 List films
+
+Retrieves films with optional filtering and pagination.
+
+**Request**
+
+```http
+GET /films
+```
+
+**Query parameters**
+
+| Parameter | Description |
+|---|---|
+| `page` | Page number |
+| `per_page` | Number of films per page |
+| `title` | Filters films by title, using a case-insensitive partial match |
+| `year` | Filters films by exact release year |
+| `genre` | Filters films by genre name, using a case-insensitive exact match |
+
+Pagination defaults to page 1 and the configured service page size.
+
+**Examples**
+
+List all films:
+
+```http
+GET /films
+```
+
+Filter by title:
+
+```http
+GET /films?title=Matrix
+```
+
+Filter by year:
+
+```http
+GET /films?year=1999
+```
+
+Filter by genre:
+
+```http
+GET /films?genre=Action
+```
+
+Combine filters and pagination:
+
+```http
+GET /films?genre=Action&year=1999&page=1&per_page=5
+```
+
+**Success response: `200 OK`**
+
+Returns a JSON object containing pagination information and the matching films.
+
+Film records include:
+
+- `film_id`
+- `title`
+- `year`
+- `description`
+- `created_at`
+- `genres`
+
+In collection responses, the description may be null.
+
+### 4.2 Create a film
+
+Creates a new film.
+
+**Request**
+
+```http
+POST /films
+Content-Type: application/json
+```
+
+**Request body**
+
+```json
+{
+  "title": "The Matrix",
+  "year": 1999,
+  "description": "A computer hacker discovers the nature of reality."
+}
+```
+
+**Success response: `201 Created`**
+
+Returns the created film, including its generated ID and film information.
+
+**Possible error responses**
+
+| Status | Reason |
+|---|---|
+| 400 | Missing or invalid film data |
+| 409 | Conflict with existing data, where applicable |
+
+### 4.3 Retrieve a film
+
+Retrieves a film by its ID.
+
+**Request**
+
+```http
+GET /films/{id}
+```
+
+Example:
+
+```http
+GET /films/1
+```
+
+**Success response: `200 OK`**
+
+Returns the requested film, including its description and associated genres.
+
+**Possible error responses**
+
+| Status | Reason |
+|---|---|
+| 400 | Invalid resource ID |
+| 404 | Film does not exist |
+
+### 4.4 Update a film
+
+Updates an existing film.
+
+**Request**
+
+```http
+PUT /films/{id}
+Content-Type: application/json
+```
+
+**Request body**
+
+```json
+{
+  "title": "The Matrix",
+  "year": 1999,
+  "description": "An updated film description."
+}
+```
+
+**Success response: `200 OK`**
+
+Returns the updated film.
+
+**Possible error responses**
+
+| Status | Reason |
+|---|---|
+| 400 | Invalid request data |
+| 404 | Film does not exist |
+
+### 4.5 Delete a film
+
+Deletes a film by its ID.
+
+**Request**
+
+```http
+DELETE /films/{id}
+```
+
+Example:
+
+```http
+DELETE /films/1
+```
+
+**Success response: `204 No Content`**
+
+No response body is returned.
+
+Deleting a film also removes its associated screenings and film-genre relationships through database cascading constraints.
+
+**Possible error responses**
+
+| Status | Reason |
+|---|---|
+| 400 | Invalid resource ID |
+| 404 | Film does not exist |
+
+### 4.6 Assign a genre to a film
+
+Associates an existing genre with a film.
+
+**Request**
+
+```http
+POST /films/{filmId}/genres
+Content-Type: application/json
+```
+
+**Request body**
+
+```json
+{
+  "genre_id": 1
+}
+```
+
+**Success response**
+
+The API returns the updated film information with its associated genres.
+
+**Possible error responses**
+
+| Status | Reason |
+|---|---|
+| 400 | Invalid film or genre ID, or invalid request data |
+| 404 | Film or genre does not exist |
+| 409 | Relationship already exists, where applicable |
+
+### 4.7 Remove a genre from a film
+
+Removes a genre association from a film without deleting the genre itself.
+
+**Request**
+
+```http
+DELETE /films/{filmId}/genres/{genreId}
+```
+
+Example:
+
+```http
+DELETE /films/1/genres/2
+```
+
+**Success response: `204 No Content`**
+
+No response body is returned.
+
+**Possible error responses**
+
+| Status | Reason |
+|---|---|
+| 400 | Invalid film or genre ID |
+| 404 | Film, genre, or relationship does not exist |
+
+## 5. Genres
+
+### 5.1 List genres
 
 Retrieves all available genres.
 
@@ -70,7 +321,7 @@ Example:
 ]
 ```
 
-### 4.2 Create a genre
+### 5.2 Create a genre
 
 Creates a new genre.
 
@@ -102,7 +353,34 @@ Returns the created genre.
 
 Genre names are trimmed before being stored. Duplicate checking is case-insensitive.
 
-### 4.3 Delete a genre
+### 5.3 Retrieve a genre
+
+Retrieves a genre by its ID.
+
+**Request**
+
+```http
+GET /genres/{id}
+```
+
+Example:
+
+```http
+GET /genres/1
+```
+
+**Success response: `200 OK`**
+
+Returns the requested genre.
+
+**Possible error responses**
+
+| Status | Reason |
+|---|---|
+| 400 | Invalid resource ID |
+| 404 | Genre does not exist |
+
+### 5.4 Delete a genre
 
 Deletes a genre using its ID.
 
@@ -122,6 +400,8 @@ DELETE /genres/1
 
 No response body is returned.
 
+Deleting a genre also removes its associated relationships from the `film_genres` table through the database's cascading foreign key.
+
 **Possible error responses**
 
 | Status | Reason |
@@ -129,11 +409,9 @@ No response body is returned.
 | 400 | Invalid resource ID |
 | 404 | Genre does not exist |
 
-Deleting a genre also removes its associated relationships from the `film_genres` table through the database's cascading foreign key.
+## 6. Screenings
 
-## 5. Screenings
-
-### 5.1 List screenings
+### 6.1 List screenings
 
 Retrieves screenings with optional pagination and filtering.
 
@@ -216,7 +494,7 @@ Example:
 }
 ```
 
-### 5.2 Create a screening
+### 6.2 Create a screening
 
 Creates a screening for an existing film.
 
@@ -250,7 +528,7 @@ Returns the created screening, including its generated ID and associated film ti
 | 400 | Missing or invalid fields, or invalid screening time |
 | 404 | Referenced film does not exist |
 
-### 5.3 Retrieve a screening
+### 6.3 Retrieve a screening
 
 Retrieves a screening by its ID.
 
@@ -277,7 +555,7 @@ Returns the requested screening as JSON.
 | 400 | Invalid resource ID |
 | 404 | Screening does not exist |
 
-### 5.4 Update a screening
+### 6.4 Update a screening
 
 Updates an existing screening.
 
@@ -309,7 +587,7 @@ Returns the updated screening.
 | 400 | Invalid request data |
 | 404 | Screening or referenced film does not exist |
 
-### 5.5 Delete a screening
+### 6.5 Delete a screening
 
 Deletes a screening by its ID.
 
@@ -336,28 +614,6 @@ No response body is returned.
 | 400 | Invalid resource ID |
 | 404 | Screening does not exist |
 
-## 6. Films
-
-Film routes are registered in the API router.
-
-In the current server bootstrap, Film functionality has not yet been connected. Requests to Film routes return:
-
-**Response: `501 Not Implemented`**
-
-```json
-{
-  "error": {
-    "code": 501,
-    "message": "Film endpoints are not implemented yet",
-    "details": [
-      "Film functionality is pending"
-    ]
-  }
-}
-```
-
-Film endpoint behavior and request formats will be documented when the Film handlers are integrated.
-
 ## 7. HTTP Status Codes
 
 The API uses standard HTTP status codes.
@@ -372,7 +628,6 @@ The API uses standard HTTP status codes.
 | `405 Method Not Allowed` | HTTP method is not supported |
 | `409 Conflict` | Request conflicts with existing data |
 | `500 Internal Server Error` | Unexpected server-side error |
-| `501 Not Implemented` | Endpoint functionality is not implemented |
 
 ## 8. Error Response Format
 
