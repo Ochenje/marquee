@@ -31,7 +31,6 @@ The server port can be configured using the `PORT` environment variable.
 | Film genre | DELETE | `/films/{filmId}/genres/{genreId}` | Remove a genre from a film |
 | Genres | GET | `/genres` | List genres |
 | Genres | POST | `/genres` | Create a genre |
-| Genre | GET | `/genres/{id}` | Retrieve a genre |
 | Genre | DELETE | `/genres/{id}` | Delete a genre |
 | Screenings | GET | `/screenings` | List screenings |
 | Screenings | POST | `/screenings` | Create a screening |
@@ -353,34 +352,7 @@ Returns the created genre.
 
 Genre names are trimmed before being stored. Duplicate checking is case-insensitive.
 
-### 5.3 Retrieve a genre
-
-Retrieves a genre by its ID.
-
-**Request**
-
-```http
-GET /genres/{id}
-```
-
-Example:
-
-```http
-GET /genres/1
-```
-
-**Success response: `200 OK`**
-
-Returns the requested genre.
-
-**Possible error responses**
-
-| Status | Reason |
-|---|---|
-| 400 | Invalid resource ID |
-| 404 | Genre does not exist |
-
-### 5.4 Delete a genre
+### 5.3 Delete a genre
 
 Deletes a genre using its ID.
 
